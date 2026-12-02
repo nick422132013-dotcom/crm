@@ -6122,9 +6122,9 @@
         wecom: 18,
         his: 17,
         customer: 11,
-        "settings-branch": 12,
-        "settings-lead-manager": 16,
-        "settings-advisor": 28,
+        "settings-branch": filteredBranchSettingsRows().length,
+        "settings-lead-manager": filteredLeadManagerSettingsRows().length,
+        "settings-advisor": filteredAdvisorSettingsRows().length,
         "settings-user": 46,
         "settings-role": roleRecords.length,
         "settings-menu": menuPermissionNodes.length,
@@ -8388,6 +8388,23 @@ applyLeadTableSort();
       setRule("R-28");
     }
 
+    const branchSettingsRows = [
+      { name: "北京朝阳分院", managers: ["张敏", "王丽"], advisors: ["李雯", "赵莹", "陈洁"], id: "BR-202607-001" },
+      { name: "北京海淀分院", managers: ["张敏"], advisors: ["李雯", "赵莹"], id: "BR-202607-002" },
+      { name: "广州天河分院", managers: ["陈芳", "黄蓉"], advisors: ["黄琳", "李娜"], id: "BR-202607-003" },
+      { name: "广州番禺分院", managers: ["陈芳"], advisors: ["黄琳", "李娜"], id: "BR-202607-004" },
+      { name: "武汉分院", managers: ["刘敏"], advisors: ["王敏"], id: "BR-202607-005" },
+      { name: "深圳分院", managers: ["张敏"], advisors: ["黄琳"], id: "BR-202607-006" }
+    ];
+    let branchSettingsSearch = { branch: "", manager: "", advisor: "" };
+    function filteredBranchSettingsRows() {
+      const includes = (value, query) => value.toLowerCase().includes(query.trim().toLowerCase());
+      return branchSettingsRows.filter((row) => includes(row.name, branchSettingsSearch.branch) && row.managers.some((name) => includes(name, branchSettingsSearch.manager)) && row.advisors.some((name) => includes(name, branchSettingsSearch.advisor)));
+    }
+    function branchSearchDropdown(key, label, values) {
+      return `<div class="form-row"><label for="branchSearch-${key}">${label}</label><div class="customer-search-select" data-customer-search-select="branch-${key}"><div class="customer-search-control"><input id="branchSearch-${key}" data-customer-search-input value="${escapeHtml(branchSettingsSearch[key])}" placeholder="选择或输入${label}" autocomplete="off" aria-expanded="false"><button type="button" class="customer-search-select-toggle" data-customer-search-toggle aria-label="展开${label}列表">⌄</button></div><div class="customer-search-options" role="listbox" aria-label="${label}">${values.map((value) => `<button type="button" class="customer-search-option" role="option" data-customer-search-option="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")}</div></div></div>`;
+    }
+
     function renderBranchSettingsView() {
       mainEl.classList.add("module-page");
       mainEl.dataset.view = "settings-branch";
@@ -8395,17 +8412,28 @@ applyLeadTableSort();
         <section class="module-grid full"><div class="panel has-rule"><button class="rule-corner" data-rule="R-28">R-28</button><div class="panel-body">
           <div class="section-head"><h2>分院列表</h2><div class="role-head-actions"><button class="btn" data-branch-rule>分配规则</button><button class="btn btn-primary" data-branch-management="new">新增分院</button></div></div>
           ${statCards([["已配置分院", "12", "均已设置线索管理员", "R-28"], ["自动直分配分院", "8", "仅 1 名可接收顾问", "R-28"], ["人工分配分院", "4", "多名顾问，管理员二次分配", "R-28"], ["待补充顾问", "1", "无可接收顾问，禁止自动分配", "R-28"]])}
-          <div style="overflow-x:auto; margin-top:12px;"><table class="small-table"><thead><tr><th>分院</th><th>线索管理员</th><th>可接收顾问</th><th>分配模式</th><th>操作</th></tr></thead><tbody>
-            <tr><td>北京朝阳分院</td><td>张敏、王丽</td><td>李雯、赵莹、陈洁（3）</td><td><span class="badge badge-blue">任一管理员分配</span></td><td><button class="btn" data-branch-management="edit" data-branch-name="北京朝阳分院" data-branch-id="BR-202607-001">编辑</button></td></tr>
-            <tr><td>北京海淀分院</td><td>张敏</td><td>李雯、赵莹（2）</td><td><span class="badge badge-blue">任一管理员分配</span></td><td><button class="btn" data-branch-management="edit" data-branch-name="北京海淀分院" data-branch-id="BR-202607-002">编辑</button></td></tr>
-            <tr><td>广州天河分院</td><td>陈芳、黄蓉</td><td>黄琳、李娜（2）</td><td><span class="badge badge-blue">任一管理员分配</span></td><td><button class="btn" data-branch-management="edit" data-branch-name="广州天河分院" data-branch-id="BR-202607-003">编辑</button></td></tr>
-            <tr><td>广州番禺分院</td><td>陈芳</td><td>黄琳、李娜（2）</td><td><span class="badge badge-blue">任一管理员分配</span></td><td><button class="btn" data-branch-management="edit" data-branch-name="广州番禺分院" data-branch-id="BR-202607-004">编辑</button></td></tr>
-            <tr><td>武汉分院</td><td>刘敏</td><td>王敏（1）</td><td><span class="badge badge-green">自动直分配</span></td><td><button class="btn" data-branch-management="edit" data-branch-name="武汉分院" data-branch-id="BR-202607-005">编辑</button></td></tr>
-            <tr><td>深圳分院</td><td>张敏</td><td>黄琳（1）</td><td><span class="badge badge-green">自动直分配</span></td><td><button class="btn" data-branch-management="edit" data-branch-name="深圳分院" data-branch-id="BR-202607-006">编辑</button></td></tr>
+          <div class="customer-filter-grid" style="grid-template-columns:repeat(3,minmax(150px,1fr)) auto;margin-top:12px">
+            ${branchSearchDropdown("branch", "分院", branchSettingsRows.map((row) => row.name))}
+            <div class="form-row"><label for="branchSearch-manager">线索管理员</label><input id="branchSearch-manager" value="${escapeHtml(branchSettingsSearch.manager)}" placeholder="请输入线索管理员"></div>
+            <div class="form-row"><label for="branchSearch-advisor">顾问</label><input id="branchSearch-advisor" value="${escapeHtml(branchSettingsSearch.advisor)}" placeholder="请输入顾问"></div>
+            <div class="compact-actions"><button class="btn btn-primary" data-branch-search>查询</button><button class="btn" data-branch-search-reset>重置</button></div>
+          </div>
+          <div style="overflow-x:auto; margin-top:12px;"><table class="small-table"><thead><tr><th>序号</th><th>分院</th><th>线索管理员</th><th>可接收顾问</th><th>分配模式</th><th>操作</th></tr></thead><tbody>
+            ${filteredBranchSettingsRows().map((row, index) => `<tr><td>${index + 1}</td><td>${row.name}</td><td>${row.managers.join("、")}</td><td>${row.advisors.join("、")}（${row.advisors.length}）</td><td><span class="badge ${row.advisors.length === 1 ? "badge-green" : "badge-blue"}">${row.advisors.length === 1 ? "自动直分配" : "任一管理员分配"}</span></td><td><button class="btn" data-branch-management="edit" data-branch-name="${row.name}" data-branch-id="${row.id}">编辑</button></td></tr>`).join("") || '<tr><td colspan="6" class="muted">未找到符合条件的分院</td></tr>'}
           </tbody></table></div>
         </div></div></section>`;
       mainEl.insertAdjacentHTML("beforeend", embeddedRulesDocument("分院管理规则说明", "分院管理.md"));
       setRule("R-28");
+    }
+
+    const leadManagerSettingsRows = [
+      { name: "张敏", phone: "13800000102", branches: ["北京朝阳分院", "北京海淀分院", "深圳分院"], review: 2, pending: 5 },
+      { name: "陈芳", phone: "13800000103", branches: ["广州天河分院", "广州番禺分院"], review: 0, pending: 4 }
+    ];
+    let leadManagerSettingsSearch = { name: "", phone: "", branch: "" };
+    function filteredLeadManagerSettingsRows() {
+      const includes = (value, query) => value.toLowerCase().includes(query.trim().toLowerCase());
+      return leadManagerSettingsRows.filter((row) => includes(row.name, leadManagerSettingsSearch.name) && includes(row.phone, leadManagerSettingsSearch.phone) && row.branches.some((branch) => includes(branch, leadManagerSettingsSearch.branch)));
     }
 
     function renderLeadManagerSettingsView() {
@@ -8415,13 +8443,28 @@ applyLeadTableSort();
         <section class="module-grid full"><div class="panel has-rule"><button class="rule-corner" data-rule="R-28">R-28</button><div class="panel-body">
           <div class="section-head"><h2>线索管理员</h2><span class="badge badge-blue">2 人</span></div>
           <div class="rule-callout"><span class="badge badge-blue">人员来源</span><span>本表自动展示用户管理中已配置“线索管理员”角色且账号启用的用户；角色、分院或账号状态请在用户管理中维护。</span></div>
-          <div style="overflow-x:auto; margin-top:12px;"><table class="small-table"><thead><tr><th>姓名</th><th>手机号（登录账号）</th><th>负责分院</th><th>在岗状态</th><th>待核对</th><th>本分院待分配</th><th>公共池重新分配</th><th>操作</th></tr></thead><tbody>
-            <tr><td>张敏</td><td>13800000102</td><td>北京朝阳分院、北京海淀分院、深圳分院</td><td><span class="badge badge-green">在岗</span></td><td>2</td><td>5</td><td>可处理</td><td><button class="btn" data-lead-manager-detail="张敏">查看详情</button></td></tr>
-            <tr><td>陈芳</td><td>13800000103</td><td>广州天河分院、广州番禺分院</td><td><span class="badge badge-green">在岗</span></td><td>0</td><td>4</td><td>可处理</td><td><button class="btn" data-lead-manager-detail="陈芳">查看详情</button></td></tr>
+          <div class="customer-filter-grid" style="grid-template-columns:repeat(3,minmax(150px,1fr)) auto;margin-top:12px">
+            <div class="form-row"><label for="leadManagerSearchName">姓名</label><input id="leadManagerSearchName" value="${escapeHtml(leadManagerSettingsSearch.name)}" placeholder="请输入姓名"></div>
+            <div class="form-row"><label for="leadManagerSearchPhone">手机号</label><input id="leadManagerSearchPhone" value="${escapeHtml(leadManagerSettingsSearch.phone)}" placeholder="请输入手机号" inputmode="numeric"></div>
+            <div class="form-row"><label for="leadManagerSearchBranch">分院</label><div class="customer-search-select" data-customer-search-select="lead-manager-branch"><div class="customer-search-control"><input id="leadManagerSearchBranch" data-customer-search-input value="${escapeHtml(leadManagerSettingsSearch.branch)}" placeholder="选择或输入分院" autocomplete="off" aria-expanded="false"><button type="button" class="customer-search-select-toggle" data-customer-search-toggle aria-label="展开分院列表">⌄</button></div><div class="customer-search-options" role="listbox" aria-label="分院">${[...new Set(leadManagerSettingsRows.flatMap((row) => row.branches))].map((branch) => `<button type="button" class="customer-search-option" role="option" data-customer-search-option="${escapeHtml(branch)}">${escapeHtml(branch)}</button>`).join("")}</div></div></div>
+            <div class="compact-actions"><button class="btn btn-primary" data-lead-manager-search>查询</button><button class="btn" data-lead-manager-search-reset>重置</button></div>
+          </div>
+          <div style="overflow-x:auto; margin-top:12px;"><table class="small-table"><thead><tr><th>序号</th><th>姓名</th><th>手机号（登录账号）</th><th>负责分院</th><th>在岗状态</th><th>待核对</th><th>本分院待分配</th><th>操作</th></tr></thead><tbody>
+            ${filteredLeadManagerSettingsRows().map((row, index) => `<tr><td>${index + 1}</td><td>${row.name}</td><td>${row.phone}</td><td>${row.branches.join("、")}</td><td><span class="badge badge-green">在岗</span></td><td>${row.review}</td><td>${row.pending}</td><td><button class="btn" data-lead-manager-detail="${row.name}">查看详情</button></td></tr>`).join("") || '<tr><td colspan="8" class="muted">未找到符合条件的线索管理员</td></tr>'}
           </tbody></table></div>
         </div></div></section>`;
       mainEl.insertAdjacentHTML("beforeend", embeddedRulesDocument("线索管理员列表规则说明", "线索管理员列表.md"));
       setRule("R-28");
+    }
+
+    const advisorSettingsRows = [
+      { name: "李娜", phone: "13800000101", branches: ["广州天河分院"], status: "启用", receiving: "是", following: 14, mode: "任一管理员分配" },
+      { name: "黄琳", phone: "13800000104", branches: ["广州天河分院", "深圳分院"], status: "启用", receiving: "是", following: 21, mode: "广州：管理员分配；深圳：自动直分配" }
+    ];
+    let advisorSettingsSearch = { name: "", phone: "", branch: "", status: "" };
+    function filteredAdvisorSettingsRows() {
+      const match = (value, query) => value.toLowerCase().includes(query.trim().toLowerCase());
+      return advisorSettingsRows.filter((row) => match(row.name, advisorSettingsSearch.name) && match(row.phone, advisorSettingsSearch.phone) && (!advisorSettingsSearch.branch || row.branches.includes(advisorSettingsSearch.branch)) && (!advisorSettingsSearch.status || row.status === advisorSettingsSearch.status));
     }
 
     function renderAdvisorSettingsView() {
@@ -8431,9 +8474,15 @@ applyLeadTableSort();
         <section class="module-grid full"><div class="panel has-rule"><button class="rule-corner" data-rule="R-28">R-28</button><div class="panel-body">
           <div class="section-head"><h2>顾问</h2><span class="badge badge-blue">2 人</span></div>
           <div class="rule-callout"><span class="badge badge-blue">人员来源</span><span>本表自动展示用户管理中已配置“顾问”角色的用户；角色、分院及账号启停状态请在用户管理中维护。</span></div>
-          <div style="overflow-x:auto; margin-top:12px;"><table class="small-table"><thead><tr><th>顾问</th><th>手机号（登录账号）</th><th>服务分院</th><th>账号状态</th><th>可接收新线索</th><th>跟进中</th><th>所在分院分配方式</th><th>操作</th></tr></thead><tbody>
-            <tr><td>李娜</td><td>13800000101</td><td>广州天河分院</td><td><span class="badge badge-green">启用</span></td><td><span class="badge badge-green">是</span></td><td>14</td><td>任一管理员分配</td><td><button class="btn" data-advisor-detail="李娜">详情</button></td></tr>
-            <tr><td>黄琳</td><td>13800000104</td><td>广州天河分院、深圳分院</td><td><span class="badge badge-green">启用</span></td><td><span class="badge badge-green">是</span></td><td>21</td><td>广州：管理员分配；深圳：自动直分配</td><td><button class="btn" data-advisor-detail="黄琳">详情</button></td></tr>
+          <div class="customer-filter-grid" style="grid-template-columns:repeat(4,minmax(150px,1fr)) auto;margin-top:12px">
+            <div class="form-row"><label for="advisorSettingsSearchName">顾问</label><input id="advisorSettingsSearchName" value="${escapeHtml(advisorSettingsSearch.name)}" placeholder="请输入顾问姓名"></div>
+            <div class="form-row"><label for="advisorSettingsSearchPhone">手机号</label><input id="advisorSettingsSearchPhone" value="${escapeHtml(advisorSettingsSearch.phone)}" placeholder="请输入手机号" inputmode="numeric"></div>
+            <div class="form-row"><label for="advisorSettingsSearchBranch">分院</label><select id="advisorSettingsSearchBranch"><option value="">全部分院</option>${[...new Set(advisorSettingsRows.flatMap((row) => row.branches))].map((branch) => `<option value="${escapeHtml(branch)}" ${advisorSettingsSearch.branch === branch ? "selected" : ""}>${escapeHtml(branch)}</option>`).join("")}</select></div>
+            <div class="form-row"><label for="advisorSettingsSearchStatus">账号状态</label><select id="advisorSettingsSearchStatus"><option value="">全部状态</option>${["启用", "停用"].map((status) => `<option value="${status}" ${advisorSettingsSearch.status === status ? "selected" : ""}>${status}</option>`).join("")}</select></div>
+            <div class="compact-actions"><button class="btn btn-primary" data-advisor-settings-search>查询</button><button class="btn" data-advisor-settings-reset>重置</button></div>
+          </div>
+          <div style="overflow-x:auto; margin-top:12px;"><table class="small-table"><thead><tr><th>序号</th><th>顾问</th><th>手机号（登录账号）</th><th>服务分院</th><th>账号状态</th><th>跟进中</th><th>所在分院分配方式</th><th>操作</th></tr></thead><tbody>
+            ${filteredAdvisorSettingsRows().map((row, index) => `<tr><td>${index + 1}</td><td>${row.name}</td><td>${row.phone}</td><td>${row.branches.join("、")}</td><td><span class="badge ${row.status === "启用" ? "badge-green" : "badge-gray"}">${row.status}</span></td><td>${row.following}</td><td>${row.mode}</td><td><button class="btn" data-advisor-detail="${row.name}">详情</button></td></tr>`).join("") || '<tr><td colspan="8" class="muted">未找到符合条件的顾问</td></tr>'}
           </tbody></table></div>
         </div></div></section>`;
       mainEl.insertAdjacentHTML("beforeend", embeddedRulesDocument("顾问列表规则说明", "顾问列表.md"));
@@ -12450,6 +12499,27 @@ applyLeadTableSort();
         return;
       }
 
+      if (event.target.closest("[data-advisor-settings-search], [data-advisor-settings-reset]")) {
+        if (event.target.closest("[data-advisor-settings-reset]")) advisorSettingsSearch = { name: "", phone: "", branch: "", status: "" };
+        else advisorSettingsSearch = { name: document.getElementById("advisorSettingsSearchName")?.value.trim() || "", phone: document.getElementById("advisorSettingsSearchPhone")?.value.trim() || "", branch: document.getElementById("advisorSettingsSearchBranch")?.value || "", status: document.getElementById("advisorSettingsSearchStatus")?.value || "" };
+        state.listPages["settings-advisor:0"] = 1;
+        render();
+        return;
+      }
+      if (event.target.closest("[data-lead-manager-search], [data-lead-manager-search-reset]")) {
+        if (event.target.closest("[data-lead-manager-search-reset]")) leadManagerSettingsSearch = { name: "", phone: "", branch: "" };
+        else leadManagerSettingsSearch = { name: document.getElementById("leadManagerSearchName")?.value.trim() || "", phone: document.getElementById("leadManagerSearchPhone")?.value.trim() || "", branch: document.getElementById("leadManagerSearchBranch")?.value.trim() || "" };
+        state.listPages["settings-lead-manager:0"] = 1;
+        render();
+        return;
+      }
+      if (event.target.closest("[data-branch-search], [data-branch-search-reset]")) {
+        if (event.target.closest("[data-branch-search-reset]")) branchSettingsSearch = { branch: "", manager: "", advisor: "" };
+        else branchSettingsSearch = Object.fromEntries(["branch", "manager", "advisor"].map((key) => [key, document.getElementById(`branchSearch-${key}`)?.value.trim() || ""]));
+        state.listPages["settings-branch:0"] = 1;
+        render();
+        return;
+      }
       const branchManagement = event.target.closest("[data-branch-management]");
       if (branchManagement) {
         openBranchManagementModal(branchManagement.dataset.branchManagement, branchManagement.dataset.branchName || "", branchManagement.dataset.branchId || "");
