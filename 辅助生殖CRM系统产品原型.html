@@ -10114,37 +10114,86 @@ applyLeadTableSort();
       if (contract && contract.source !== "人工录入") return;
       const fields = [
         ["contractName", "合同名称", true], ["contractTags", "合同标签", false, "tags"], ["contractNo", "合同编号", true],
-        ["woman", "女方姓名", true], ["womanId", "女方身份证"], ["womanPhone", "女方电话"], ["spouse", "男方姓名"], ["spouseId", "男方身份证"], ["spousePhone", "男方电话"],
-        ["branch", "来源分院"], ["contractSubject", "合同主体"], ["contractCategory", "合同类型"], ["package", "套餐类型"], ["contractAmount", "合同金额"], ["discountContent", "优惠内容"],
+        ["woman", "女方姓名", true], ["womanId", "女方身份证", true], ["womanPhone", "女方电话", true], ["spouse", "男方姓名", true], ["spouseId", "男方身份证", true], ["spousePhone", "男方电话", true],
+        ["contractSubject", "合同主体"], ["contractCategory", "合同类型"], ["package", "套餐类型"], ["contractAmount", "合同金额"],
         ["rights", "套餐权益"], ["freezeRights", "冷冻权益"],
-        ["signedAt", "签署日期", true, "date"], ["validity", "合同时效", false, "range"], ["hospital", "试管医院"], ["advisor", "顾问"], ["primaryDoctor", "主诊医生"]
+        ["signedAt", "签署日期", true, "date"], ["validity", "合同时效", true, "range"], ["hospital", "试管医院"], ["advisor", "顾问", true], ["primaryDoctor", "主诊医生"]
       ];
       const readOnlyValues = {source:"人工录入", used:contract?.used || "—", freezeUsed:contract?.freezeUsed || "—", cycleCount:contract ? String(contractCycles(contract.id).filter(c => ["完结", "进行中"].includes(cycleOutcomeParts(c).result)).length) : "0", customerStatus:contract ? contractCustomerStatus(contract.id) : "签约", validity:contract ? contractValidityText(contract) : "保存后根据日期显示"};
       const modal = document.createElement("div");
       modal.className = "modal-overlay";
       modal.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(20,35,55,.45);display:flex;align-items:center;justify-content:center;padding:20px";
       modal.innerHTML = `<form style="background:white;border-radius:10px;width:min(800px,100%);max-height:90vh;display:flex;flex-direction:column;overflow:hidden"><div class="section-head" style="padding:20px;margin:0"><h2>${contract ? "编辑合同" : "人工新增合同"}</h2><button type="button" class="btn" data-manual-close>×</button></div><div style="overflow-y:auto;padding:0 20px 20px;min-height:0"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">${fields.map(([key,label,required,kind]) => {
-        const value = kind === "readonly" ? readOnlyValues[key] : (contract?.[key] === "—" ? "" : contract?.[key] || "");
+        const rawValue = contract?.[key] || (contract ? coupleIdentities[contract.coupleId]?.[key] : "") || "";
+        const value = kind === "readonly" ? readOnlyValues[key] : (rawValue === "—" ? "" : rawValue);
         let control;
         if (kind === "tags") control = `<details class="manual-contract-tags" style="position:relative"><summary class="btn" style="width:100%;height:42px;display:flex;align-items:center;justify-content:space-between;cursor:pointer"><span data-manual-tags-label>${[["hasInsurance","保险"],["hasCustomization","定制"],["changed","变更"]].filter(([name]) => contract?.[name]).map(([,text]) => text).join("、") || "请选择合同标签"}</span><span aria-hidden="true">▾</span></summary><div style="position:absolute;z-index:10;top:100%;left:0;right:0;display:grid;gap:4px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 24px rgba(31,54,88,.18)">${[["hasInsurance","保险"],["hasCustomization","定制"],["changed","变更"]].map(([name,text]) => `<label style="display:flex;align-items:center;gap:8px;padding:6px;cursor:pointer"><input type="checkbox" name="${name}" data-manual-tag-label="${text}" style="width:auto" ${contract?.[name] ? "checked" : ""}>${text}</label>`).join("")}</div></details>`;
+        else if (key === "advisor") control = `<div style="position:relative"><input name="advisor" type="text" required autocomplete="off" role="combobox" aria-expanded="false" aria-controls="manual-advisor-options" placeholder="选择或输入顾问姓名" value="${escapeHtml(value)}"><div id="manual-advisor-options" role="listbox" hidden style="position:absolute;z-index:20;top:100%;left:0;right:0;max-height:180px;overflow-y:auto;background:#fff;border:1px solid #d7e2ee;border-radius:8px;box-shadow:0 8px 20px rgba(31,54,88,.18)"></div></div>`;
+        else if (["contractSubject", "contractCategory", "package"].includes(key)) control = `<select name="${key}"></select>`;
         else if (kind === "status") control = `<select name="status">${["进行中","已完成","已解除"].map(item => `<option ${item === (contract?.status || "进行中") ? "selected" : ""}>${item}</option>`).join("")}</select>`;
         else if (kind === "endType") control = `<select name="endType"><option value="">请选择结束类型</option>${contractEndTypeFilterOptions.map(item => `<option value="${escapeHtml(item.value)}" ${item.value === (contract?.endType || "") ? "selected" : ""}>${escapeHtml(item.label)}</option>`).join("")}</select>`;
-        else if (kind === "range") control = `<div class="date-range-input" style="display:flex;align-items:center;gap:8px"><input type="date" name="validFrom" aria-label="合同时效开始日期" value="${escapeHtml(contract?.validFrom ?? contract?.signedAt ?? "")}"><span>至</span><input type="date" name="endsAt" aria-label="合同时效结束日期" value="${escapeHtml(contract?.endsAt || "")}"></div>`;
+        else if (kind === "range") control = `<div class="date-range-input" style="display:flex;align-items:center;gap:8px"><input type="date" name="validFrom" aria-label="合同时效开始日期" required value="${escapeHtml(contract?.validFrom ?? contract?.signedAt ?? "")}"><span>至</span><input type="date" name="endsAt" aria-label="合同时效结束日期" required value="${escapeHtml(contract?.endsAt || "")}"></div>`;
         else control = `<input name="${key}" type="${kind === "date" ? "date" : "text"}" ${required ? "required" : ""} ${kind === "readonly" ? "readonly" : ""} value="${escapeHtml(value)}">`;
         return `<div class="form-row"${kind === "range" ? ' style="grid-column:1 / -1"' : ""}><label>${label}${required ? " *" : ""}</label>${control}</div>`;
       }).join("")}</div></div><div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 20px;border-top:1px solid #d7e2ee"><button type="button" class="btn" data-manual-close>取消</button><button class="btn btn-primary" type="submit">保存</button></div></form>`;
       document.body.append(modal);
+      const advisorInput = modal.querySelector('[name="advisor"]');
+      const advisorMenu = modal.querySelector("#manual-advisor-options");
+      const advisors = [...new Set(advisorSettingsRows.map(row => row.name).filter(Boolean))];
+      // 已有历史顾问保留用于编辑，新增合同只能选择当前顾问列表中的人员。
+      if (contract?.advisor && !advisors.includes(contract.advisor)) advisors.push(contract.advisor);
+      function renderManualAdvisorOptions() {
+        const term = advisorInput.value.trim().toLowerCase();
+        const matches = advisors.filter(name => name.toLowerCase().includes(term));
+        advisorMenu.innerHTML = matches.map(name => `<button type="button" role="option" data-manual-advisor="${escapeHtml(name)}" style="display:block;width:100%;padding:10px 12px;text-align:left;background:white;border:0;cursor:pointer">${escapeHtml(name)}</button>`).join("") || '<div style="padding:10px 12px;color:#71819a">没有匹配的顾问</div>';
+        advisorMenu.hidden = false;
+        advisorInput.setAttribute("aria-expanded", "true");
+      }
+      advisorInput.addEventListener("focus", renderManualAdvisorOptions);
+      advisorInput.addEventListener("input", () => { advisorInput.setCustomValidity(""); renderManualAdvisorOptions(); });
+      advisorMenu.addEventListener("click", event => {
+        const option = event.target.closest("[data-manual-advisor]");
+        if (!option) return;
+        advisorInput.value = option.dataset.manualAdvisor;
+        advisorInput.setCustomValidity("");
+        advisorMenu.hidden = true;
+        advisorInput.setAttribute("aria-expanded", "false");
+      });
+      modal.addEventListener("click", event => { if (!event.target.closest('[name="advisor"]') && !event.target.closest("#manual-advisor-options")) { advisorMenu.hidden = true; advisorInput.setAttribute("aria-expanded", "false"); } });
+      const subjectSelect = modal.querySelector('[name="contractSubject"]');
+      const categorySelect = modal.querySelector('[name="contractCategory"]');
+      const packageSelect = modal.querySelector('[name="package"]');
+      const initialSubject = contract ? contractSubjectFor(contract) : "";
+      function setManualOptions(select, options, placeholder, selected = "") {
+        const items = [...new Set(options.filter(Boolean))];
+        if (selected && !items.includes(selected)) items.push(selected);
+        select.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>${items.map(item => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join("")}`;
+        select.value = selected;
+      }
+      function refreshManualContractOptions(subject, category = "", packageName = "") {
+        categorySelect.disabled = packageSelect.disabled = !subject;
+        setManualOptions(categorySelect, subject ? (contractCategoryPaths[subject] || []) : [], subject ? "请选择合同类型" : "请先选择合同主体", category);
+        setManualOptions(packageSelect, subject ? contractPackageOptionsFor(subject, []) : [], subject ? "请选择套餐类型" : "请先选择合同主体", packageName);
+      }
+      setManualOptions(subjectSelect, contractSubjects, "请选择合同主体", initialSubject);
+      refreshManualContractOptions(initialSubject, contract?.contractCategory || "", contract?.package || "");
+      subjectSelect.addEventListener("change", () => refreshManualContractOptions(subjectSelect.value));
       modal.querySelectorAll("[data-manual-tag-label]").forEach(input => input.addEventListener("change", () => { const selected = [...modal.querySelectorAll("[data-manual-tag-label]:checked")].map(item => item.dataset.manualTagLabel); modal.querySelector("[data-manual-tags-label]").textContent = selected.join("、") || "请选择合同标签"; }));
       modal.addEventListener("click", event => { if (!event.target.closest(".manual-contract-tags")) modal.querySelector(".manual-contract-tags")?.removeAttribute("open"); });
       modal.addEventListener("click", e => { if (e.target === modal || e.target.closest("[data-manual-close]")) modal.remove(); });
       modal.querySelector("form").addEventListener("submit", e => {
         e.preventDefault();
         const form = e.currentTarget; const values = Object.fromEntries(new FormData(form));
+        values.contractCategory = categorySelect.value;
+        values.package = packageSelect.value;
         Object.keys(values).forEach(key => values[key] = values[key].trim());
+        if (!advisors.includes(values.advisor)) { advisorInput.setCustomValidity("请从顾问列表中选择顾问。"); advisorInput.reportValidity(); return; }
+        const missingPersonField = [["woman", "女方姓名"], ["womanId", "女方身份证"], ["womanPhone", "女方电话"], ["spouse", "男方姓名"], ["spouseId", "男方身份证"], ["spousePhone", "男方电话"]].find(([key]) => !values[key]);
+        if (missingPersonField) { alert(`请填写${missingPersonField[1]}。`); return; }
         ["source", "used", "freezeUsed", "cycleCount", "customerStatus", "validity"].forEach(key => delete values[key]);
         ["hasInsurance", "hasCustomization", "changed"].forEach(key => values[key] = Boolean(form.elements[key].checked));
         if (contractRecords.some(item => item !== contract && item.contractNo.toLowerCase() === values.contractNo.toLowerCase())) { alert("合同编号已存在，请检查后重新填写。"); return; }
-        if (Boolean(values.validFrom) !== Boolean(values.endsAt)) { alert("请选择完整的合同时效起止日期。"); return; }
+        if (!values.validFrom || !values.endsAt) { alert("请选择完整的合同时效起止日期。"); return; }
         if (values.validFrom && values.endsAt < values.validFrom) { alert("合同时效结束日期不能早于开始日期。"); return; }
         if (contract) Object.assign(contract, values);
         else contractRecords.push(makeManualContract(values));
@@ -10196,10 +10245,8 @@ applyLeadTableSort();
       const coupleInfoById = new Map(contractCouples.map((couple) => [couple.coupleId, couple]));
         mainEl.innerHTML = `<section class="module-grid full"><div class="panel"><div class="panel-body"><div class="lead-filter-panel contract-search-panel"><div class="lead-filter-field contract-no-filter"><label for="contractSearchNo">合同编号</label><input id="contractSearchNo" value="${query.contractNo}" placeholder="请输入合同编号"></div><div class="lead-filter-field contract-name-filter"><label for="contractSearchContractName">合同名称</label><input id="contractSearchContractName" value="${query.contractName}" placeholder="请输入合同名称"></div>${renderContractTagFilter(query.tags || [])}<div class="lead-filter-field contract-person-name-filter"><label for="contractSearchName">姓名</label><input id="contractSearchName" value="${query.name}" placeholder="女方或男方姓名"></div><div class="lead-filter-field contract-id-filter"><label for="contractSearchIdCard">身份证</label><input id="contractSearchIdCard" value="${query.idCard}" placeholder="请输入身份证号"></div><div class="lead-filter-field contract-phone-filter"><label for="contractSearchPhone">电话</label><input id="contractSearchPhone" value="${query.phone || ""}" placeholder="请输入联系电话"></div>${renderLeadFilterDropdown("contractSearchSubject", "合同主体", "全部主体", subjects, query.subject, false, "contract-subject-filter")}${renderLeadFilterDropdown("contractSearchType", "合同类型", query.subject ? "全部类型" : "请先选择合同主体", [], "", !query.subject, "contract-type-filter")}${renderLeadFilterDropdown("contractSearchPackage", "套餐类型", packagePlaceholder, packages, selectedPackage, !query.subject || !packages.length, "contract-package-filter")}${renderLeadFilterDropdown("contractSearchSourceBranch", "来源分院", "全部分院", branchOptions, query.sourceBranch, false, "contract-branch-filter")}${renderLeadFilterDropdown("contractSearchStatus", "合同状态", "全部状态", statuses, query.status, false, "contract-status")}${renderLeadFilterDropdown("contractSearchEndType", "结束类型", "全部结束类型", contractEndTypeFilterOptions, query.endType, false, "contract-end-type")}${renderLeadFilterDropdown("contractSearchCustomerStatus", "客户状态", "全部状态", customerStatuses, query.customerStatus, false, "contract-customer-status")}<div class="lead-filter-field contract-signed-range"><label for="contractSearchSignedFrom">签署日期</label><div class="date-range-input"><input id="contractSearchSignedFrom" type="date" value="${query.signedFrom}" aria-label="签署日期开始"><span>至</span><input id="contractSearchSignedTo" type="date" value="${query.signedTo}" aria-label="签署日期结束"></div></div><div class="lead-filter-actions"><button class="btn btn-primary" data-contract-search-query>查询</button><button class="btn" data-contract-search-reset>重置</button></div></div><div class="archive-column-toggles"><button type="button" class="btn" data-contract-columns aria-expanded="${!state.contractCustomerInfoCollapsed}">客户信息 ${state.contractCustomerInfoCollapsed ? "展开" : "收起"}</button></div><div style="overflow-x:auto; margin-top:12px"><table class="small-table contract-management-table${state.contractCustomerInfoCollapsed ? " is-customer-info-collapsed" : ""}"><thead><tr><th class="contract-index-col">序号</th><th class="contract-name-col">合同名称</th><th class="contract-tags-col">合同标签</th><th class="contract-no-col">合同编号</th><th class="contract-person-col">女方姓名</th><th class="contract-customer-detail">女方身份证</th><th class="contract-customer-detail">女方电话</th><th class="contract-person-col">男方姓名</th><th class="contract-customer-detail">男方身份证</th><th class="contract-customer-detail">男方电话</th><th class="contract-branch-col">来源分院</th><th class="contract-subject-col">合同主体</th><th class="contract-type-col">合同类型</th><th>套餐类型</th><th>合同金额</th><th class="contract-discount-col">优惠金额</th><th>套餐权益</th><th>已使用权益</th><th>冷冻权益</th><th>已使用冷冻权益</th><th class="contract-status-col">合同状态</th><th class="contract-customer-status-col">客户状态</th><th class="contract-validity-col">合同时效</th><th class="contract-signed-at-col">签署日期</th><th>操作</th></tr></thead><tbody>${contracts.map((contract, index) => { const cycleCount = contractCycles(contract.id).filter((cycle) => ["完结", "进行中"].includes(cycleOutcomeParts(cycle).result)).length; const identity = contract.source === "人工录入" ? { ...(coupleIdentities[contract.coupleId] || {}), ...Object.fromEntries(["womanId", "spouseId"].filter(key => contract[key]).map(key => [key, contract[key]])) } : (coupleIdentities[contract.coupleId] || {}); const couple = coupleInfoById.get(contract.coupleId) || {}; return `<tr><td class="contract-index-col">${index + 1}</td><td class="contract-name-col">${escapeHtml(contract.contractName || contract.package)}</td><td class="contract-tags-col">${contractNumberTags(contract) || "—"}</td><td class="contract-no-col"><strong>${contract.contractNo}</strong></td><td class="contract-person-col"><strong>${contract.woman}</strong></td><td class="contract-customer-detail">${identity.womanId || "—"}</td><td class="contract-customer-detail">${couple.womanPhone || "—"}</td><td class="contract-person-col"><strong>${contract.spouse}</strong></td><td class="contract-customer-detail">${identity.spouseId || "—"}</td><td class="contract-customer-detail">${couple.spousePhone || "—"}</td><td class="contract-branch-col">${couple.sourceBranch || "—"}</td><td class="contract-subject-col">${contractSubjectFor(contract)}</td><td class="contract-type-col">${contract.contractCategory || contract.type}</td><td>${contract.package}</td><td>${contract.contractAmount}</td><td class="contract-discount-col">${contract.discountAmount}</td><td>${contract.rights}</td><td>${contract.used}</td><td>${contract.freezeRights || "—"}</td><td>${contract.freezeUsed || "—"}</td><td class="contract-status-col">${contractStatusBadge(contract.status)}</td><td class="contract-customer-status-col">${contractCustomerStatusBadge(contract.id)}</td><td class="contract-validity-col">${contractValidityText(contract)}</td><td class="contract-signed-at-col">${contract.signedAt}</td><td><button class="btn btn-primary" data-contract-detail="${contract.id}">查看详情</button><button class="btn" data-contract-freeze="${contract.id}">冷冻权益</button></td></tr>`; }).join("") || '<tr><td colspan="25" class="muted">未找到符合条件的合同</td></tr>'}</tbody></table></div></div></div></section>`;
       const contractToolbar = mainEl.querySelector(".archive-column-toggles");
-      contractToolbar.insertAdjacentHTML("afterbegin", `<button type="button" class="btn btn-primary" data-manual-contract-add>人工新增合同</button><button type="button" class="btn" data-manual-contract-import>导入合同</button><input type="file" accept=".csv,text/csv" data-manual-contract-file hidden>`);
+      contractToolbar.insertAdjacentHTML("afterbegin", `<button type="button" class="btn btn-primary" data-manual-contract-add>人工新增合同</button>`);
       contractToolbar.querySelector("[data-manual-contract-add]").addEventListener("click", () => openManualContractEditor());
-      contractToolbar.querySelector("[data-manual-contract-import]").addEventListener("click", () => { alert("请选择 UTF-8 编码的 CSV 文件。列名：合同编号、合同名称、女方姓名、男方姓名、来源分院、合同主体、签署日期、到期日期；日期格式为 YYYY-MM-DD，前四项中的男方姓名可留空。"); contractToolbar.querySelector("[data-manual-contract-file]").click(); });
-      contractToolbar.querySelector("[data-manual-contract-file]").addEventListener("change", event => importManualContracts(event.target.files[0]));
       const nameHeader = mainEl.querySelector(".contract-management-table .contract-name-col");
       nameHeader.insertAdjacentHTML("afterend", '<th>合同来源</th>');
       mainEl.querySelectorAll(".contract-management-table tbody tr").forEach((row, index) => { const contract = contracts[index]; if (!contract || row.cells.length < 2) return; const cell = document.createElement("td"); cell.textContent = contract.source === "人工录入" ? "人工录入" : "法大大"; row.querySelector(".contract-name-col").after(cell); });
