@@ -1330,7 +1330,7 @@
     .lead-filter-panel.contract-search-panel {
       width: 100%;
       min-width: 0;
-      grid-template-columns: repeat(8, minmax(0, 1fr));
+      grid-template-columns: repeat(9, minmax(0, 1fr));
     }
     .contract-search-panel > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
     .contract-search-panel .contract-type-filter,
@@ -1346,11 +1346,12 @@
     }
     .contract-search-panel > .contract-no-filter { grid-column: 1; grid-row: 1; }
     .contract-search-panel > .contract-name-filter { grid-column: 2; grid-row: 1; }
-    .contract-search-panel > .contract-tag-filter { grid-column: 3; grid-row: 1; }
-    .contract-search-panel > .contract-person-name-filter { grid-column: 4; grid-row: 1; }
-    .contract-search-panel > .contract-id-filter { grid-column: 5; grid-row: 1; }
-    .contract-search-panel > .contract-phone-filter { grid-column: 6; grid-row: 1; }
-    .contract-search-panel > .contract-signed-range { grid-column: 7 / span 2; grid-row: 1; }
+    .contract-search-panel > .contract-source-filter { grid-column: 3; grid-row: 1; }
+    .contract-search-panel > .contract-tag-filter { grid-column: 4; grid-row: 1; }
+    .contract-search-panel > .contract-person-name-filter { grid-column: 5; grid-row: 1; }
+    .contract-search-panel > .contract-id-filter { grid-column: 6; grid-row: 1; }
+    .contract-search-panel > .contract-phone-filter { grid-column: 7; grid-row: 1; }
+    .contract-search-panel > .contract-signed-range { grid-column: 8 / span 2; grid-row: 1; }
     .contract-search-panel > .contract-subject-filter { grid-column: 1; grid-row: 2; }
     .contract-search-panel > .contract-type-filter { grid-column: 2; grid-row: 2; }
     .contract-search-panel > .contract-package-filter { grid-column: 3; grid-row: 2; }
@@ -1370,6 +1371,7 @@
       .contract-search-panel > .contract-signed-range,
       .contract-search-panel > .contract-no-filter,
       .contract-search-panel > .contract-name-filter,
+      .contract-search-panel > .contract-source-filter,
       .contract-search-panel > .contract-tag-filter,
       .contract-search-panel > .contract-person-name-filter,
       .contract-search-panel > .contract-id-filter,
@@ -4730,7 +4732,9 @@
     .archive-overview-table [data-customer-column-id="23"]:last-child { position:sticky !important; right:0 !important; left:auto !important; background:var(--surface); z-index:5; }
     .configurable-columns th[data-list-column-role="operation"]:last-child,
     .archive-overview-table th[data-customer-column-id="23"]:last-child { z-index:7; background:#f7f9fe; }
-    .contract-management-table.configurable-columns th[data-list-column-role="operation"], .contract-management-table.configurable-columns td[data-list-column-role="operation"] { width:300px; min-width:300px; max-width:300px; overflow:visible; }
+    .contract-management-table.configurable-columns th[data-list-column-role="operation"], .contract-management-table.configurable-columns td[data-list-column-role="operation"] { width:460px; min-width:460px; max-width:none; overflow:visible; }
+    .lead-table.configurable-columns th[data-list-column-role="operation"], .lead-table.configurable-columns td[data-list-column-role="operation"] { width:650px; min-width:650px; max-width:none; }
+    .archive-overview-table th[data-customer-column-id="23"], .archive-overview-table td[data-customer-column-id="23"] { width:500px; min-width:500px; max-width:none; }
     .contract-management-table.configurable-columns td[data-list-column-role="operation"] .contract-row-actions { display:flex; flex-wrap:nowrap; justify-content:flex-end; gap:6px; }
     .contract-management-table.configurable-columns td[data-list-column-role="operation"] .contract-row-actions .btn { flex:0 0 auto; white-space:nowrap; }
     .contract-more-menu { position:fixed; z-index:10000; min-width:112px; padding:6px; display:grid; gap:4px; background:#fff; border:1px solid var(--line); border-radius:8px; box-shadow:0 10px 24px rgba(31,54,88,.18); }
@@ -6093,7 +6097,7 @@
       contractDetailTab: "overview",
       contractOriginalPage: 1,
       contractTerminationPage: 1,
-      contractSearch: { contractNo: "", tags: [], contractName: "", name: "", idCard: "", phone: "", subject: "", type: [], package: "", sourceBranch: "", status: "", endType: "", customerStatus: "", signedFrom: "", signedTo: "" },
+      contractSearch: { contractNo: "", tags: [], contractName: "", source: "", name: "", idCard: "", phone: "", subject: "", type: [], package: "", sourceBranch: "", status: "", endType: "", customerStatus: "", signedFrom: "", signedTo: "" },
       contractSort: { key: "status", direction: "asc" },
       financeFilter: "all",
       financeSearch: { keyword: "", branch: "", paymentStatus: "", taskType: "" },
@@ -6424,7 +6428,7 @@
       const documentView = fallbackFile
         ? `<iframe src="${htmlDocumentUrl.href}" title="${title}"></iframe>`
         : `<div class="markdown-document-content" data-markdown-document="${markdownFile}" aria-label="${title}">正在加载规则文档…</div>`;
-      const sourceText = fallbackFile ? `规则来源：${markdownFile}；展示规则说明 HTML。` : `规则来源：${markdownFile}；下方直接展示当前规则文档。`;
+      const sourceText = options.sourceText || (fallbackFile ? `规则来源：${markdownFile}；展示规则说明 HTML。` : `规则来源：${markdownFile}；下方直接展示当前规则文档。`);
       return `<section class="panel customer-rules-doc"><div class="panel-body"><div class="section-head"><div><h2>${title}</h2><span class="muted">${sourceText}</span></div>${actions}</div>${documentView}</div></section>`;
     }
 
@@ -6851,25 +6855,8 @@ mainEl.querySelectorAll('[data-lead-row]').forEach((row) => {
   const buttons = Array.from(actions.children).filter((item) => item.matches("button"));
   const primaryActions = document.createElement("div");
   primaryActions.className = "lead-primary-actions";
-  buttons.slice(0, 3).forEach((button) => primaryActions.appendChild(button));
+  buttons.forEach((button) => primaryActions.appendChild(button));
   actions.replaceChildren(primaryActions);
-
-  if (buttons.length > 3) {
-    const more = document.createElement("div");
-    more.className = "lead-more-actions";
-    const summary = document.createElement("button");
-    summary.type = "button";
-    summary.className = "btn";
-    summary.dataset.leadMoreToggle = "";
-    summary.setAttribute("aria-expanded", "false");
-    summary.textContent = "更多";
-    const menu = document.createElement("div");
-    menu.className = "lead-more-menu";
-    menu.hidden = true;
-    buttons.slice(3).forEach((button) => menu.appendChild(button));
-    more.append(summary, menu);
-    actions.appendChild(more);
-  }
 });
 setRule("R-01");
 applyLeadTableSort();
@@ -9876,7 +9863,7 @@ applyLeadTableSort();
       mainEl.querySelectorAll(":scope > .module-grid.full")[2]?.remove();
       mainEl.querySelectorAll('[data-domain-view="contract"]').forEach((button, index) => {
         const archiveId = couples[index]?.archiveId;
-        button.outerHTML = `<div class="compact-actions"><button class="btn btn-primary" data-customer-care-assign="${archiveId}">人员配置</button><button class="btn btn-primary" data-customer-archive-complaint="${archiveId}">跟进记录</button><button class="btn" data-customer-archive-detail="${archiveId}">查看详情</button><div class="lead-more-actions customer-archive-more-actions"><button type="button" class="btn" data-customer-archive-more-toggle aria-expanded="false">更多</button><div class="lead-more-menu customer-archive-more-menu" hidden><button class="btn" data-customer-archive-lead="${archiveId}">查看线索</button><button class="btn" data-customer-archive-contract="${archiveId}">查看合同</button><button class="btn" data-customer-archive-cycle="${archiveId}">查看周期</button></div></div></div>`;
+        button.outerHTML = `<div class="compact-actions"><button class="btn btn-primary" data-customer-care-assign="${archiveId}">人员配置</button><button class="btn btn-primary" data-customer-archive-complaint="${archiveId}">跟进记录</button><button class="btn" data-customer-archive-detail="${archiveId}">查看详情</button><button class="btn" data-customer-archive-lead="${archiveId}">查看线索</button><button class="btn" data-customer-archive-contract="${archiveId}">查看合同</button><button class="btn" data-customer-archive-cycle="${archiveId}">查看周期</button></div>`;
       });
       const archiveOverviewTable = mainEl.querySelector(".small-table");
       archiveOverviewTable.classList.add("archive-overview-table");
@@ -9888,7 +9875,7 @@ applyLeadTableSort();
       const huchuangHeader = document.createElement("th"); huchuangHeader.rowSpan = 2; huchuangHeader.textContent = "互创建档时间"; archiveOverviewTable.tHead.rows[0].append(huchuangHeader);
       Array.from(archiveOverviewTable.tBodies[0].rows).forEach((row, index) => { if (row.cells.length === 1 && row.cells[0].hasAttribute("colspan")) return; const cell = document.createElement("td"); cell.textContent = couples[index]?.huchuangCreatedAt || "—"; row.append(cell); });
       applyCustomerColumnSettings(archiveOverviewTable);
-      mainEl.insertAdjacentHTML("beforeend", embeddedRulesDocument("患者管理规则说明", "客户管理.md", "客户管理规则说明.html"));
+      mainEl.insertAdjacentHTML("beforeend", embeddedRulesDocument("患者管理规则说明", "患者管理.md", "患者管理规则说明.html", { sourceText: "规则来源：患者管理规则说明.html。" }));
       setRule("CM-01");
     }
 
@@ -9903,6 +9890,7 @@ applyLeadTableSort();
         return (!state.contractArchiveId || contract.archiveId === state.contractArchiveId)
           && (!query.contractNo || contract.contractNo.toLowerCase().includes(query.contractNo.toLowerCase()))
           && (!query.contractName || (contract.contractName || contract.package).toLowerCase().includes(query.contractName.toLowerCase()))
+          && (!query.source || (contract.source === "人工录入" ? "人工录入" : "法大大") === query.source)
           && (!selectedTags.length || selectedTags.some((tag) => contractTagValues(contract).includes(tag)))
           && (!query.name || `${contract.woman} ${contract.spouse}`.includes(query.name))
           && (!query.idCard || `${identity.womanId || ""} ${identity.spouseId || ""}`.includes(query.idCard))
@@ -9932,6 +9920,7 @@ applyLeadTableSort();
         contractNo: $("#contractSearchNo")?.value.trim() || "",
         tags: JSON.parse($("#contractSearchTags")?.value || "[]"),
         contractName: $("#contractSearchContractName")?.value.trim() || "",
+        source: $("#contractSearchSource")?.value || "",
         name: $("#contractSearchName")?.value.trim() || "",
         idCard: $("#contractSearchIdCard")?.value.trim() || "",
         phone: $("#contractSearchPhone")?.value.trim() || "",
@@ -10106,6 +10095,33 @@ applyLeadTableSort();
     function saveManualContracts() {
       try { localStorage.setItem(manualContractStorageKey, JSON.stringify(contractRecords.filter(item => item.source === "人工录入"))); } catch (_) { alert("浏览器无法保存本地数据，本次修改仅在当前页面有效。"); }
     }
+    // 原始合同文件单独保存在浏览器数据库，避免将 PDF 写入合同列表的本地存储。
+    function manualContractPdfStore(mode, operation) {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open("crm-manual-contract-files-v1", 1);
+        request.onupgradeneeded = () => request.result.createObjectStore("files", { keyPath: "id" });
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const transaction = db.transaction("files", mode);
+          let result;
+          try { result = operation(transaction.objectStore("files")); } catch (error) { db.close(); reject(error); return; }
+          transaction.oncomplete = () => { db.close(); resolve(result.result); };
+          transaction.onerror = transaction.onabort = () => { db.close(); reject(transaction.error || new Error("文件存储失败")); };
+        };
+      });
+    }
+    async function viewManualContractPdf(contract) {
+      const viewer = window.open("", "_blank");
+      if (!viewer) { alert("请允许浏览器打开新窗口后查看原始合同。"); return; }
+      try {
+        const saved = await manualContractPdfStore("readonly", store => store.get(contract.id));
+        if (!saved?.file) throw new Error("未找到文件");
+        const url = URL.createObjectURL(saved.file);
+        viewer.location.href = url;
+        setTimeout(() => URL.revokeObjectURL(url), 600000);
+      } catch (_) { viewer.close(); alert("无法读取原始合同，请重新上传。"); }
+    }
     function makeManualContract(values) {
       const id = "MANUAL-" + Date.now() + "-" + Math.random().toString(36).slice(2, 9);
       return { id, coupleId: "CP-" + id, archiveId: "", leadId: "", source: "人工录入", type: "试管", ...values, spouse: values.spouse || "", branch: values.branch || "", contractCategory: values.contractCategory || "未分类", package: values.package || values.contractName, contractAmount: values.contractAmount || "—", discountAmount: "—", rights: values.rights || "—", used: "—", status: values.status || "进行中" };
@@ -10135,8 +10151,11 @@ applyLeadTableSort();
         else if (kind === "range") control = `<div class="date-range-input" style="display:flex;align-items:center;gap:8px"><input type="date" name="validFrom" aria-label="合同时效开始日期" required value="${escapeHtml(contract?.validFrom ?? contract?.signedAt ?? "")}"><span>至</span><input type="date" name="endsAt" aria-label="合同时效结束日期" required value="${escapeHtml(contract?.endsAt || "")}"></div>`;
         else control = `<input name="${key}" type="${kind === "date" ? "date" : "text"}" ${required ? "required" : ""} ${kind === "readonly" ? "readonly" : ""} value="${escapeHtml(value)}">`;
         return `<div class="form-row"${kind === "range" ? ' style="grid-column:1 / -1"' : ""}><label>${label}${required ? " *" : ""}</label>${control}</div>`;
-      }).join("")}</div></div><div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 20px;border-top:1px solid #d7e2ee"><button type="button" class="btn" data-manual-close>取消</button><button class="btn btn-primary" type="submit">保存</button></div></form>`;
+      }).join("")}<div class="form-row" style="grid-column:1 / -1"><label>原始合同（PDF）</label><input type="file" accept=".pdf,application/pdf" data-manual-contract-pdf aria-label="上传原始合同 PDF"><div style="margin-top:6px;color:#71819a;font-size:13px" data-manual-pdf-status>${contract?.originalPdfName ? `已上传：${escapeHtml(contract.originalPdfName)}　<button type="button" class="btn" data-view-manual-pdf>查看</button>` : "请选择 PDF 文件"}</div></div></div></div><div style="display:flex;justify-content:flex-end;gap:8px;padding:16px 20px;border-top:1px solid #d7e2ee"><button type="button" class="btn" data-manual-close>取消</button><button class="btn btn-primary" type="submit">保存</button></div></form>`;
       document.body.append(modal);
+      const pdfInput = modal.querySelector("[data-manual-contract-pdf]");
+      modal.querySelector("[data-view-manual-pdf]")?.addEventListener("click", () => viewManualContractPdf(contract));
+      pdfInput.addEventListener("change", () => { if (pdfInput.files[0]) modal.querySelector("[data-manual-pdf-status]").textContent = `已选择：${pdfInput.files[0].name}`; });
       const advisorInput = modal.querySelector('[name="advisor"]');
       const advisorMenu = modal.querySelector("#manual-advisor-options");
       const advisors = [...new Set(advisorSettingsRows.map(row => row.name).filter(Boolean))];
@@ -10181,7 +10200,7 @@ applyLeadTableSort();
       modal.querySelectorAll("[data-manual-tag-label]").forEach(input => input.addEventListener("change", () => { const selected = [...modal.querySelectorAll("[data-manual-tag-label]:checked")].map(item => item.dataset.manualTagLabel); modal.querySelector("[data-manual-tags-label]").textContent = selected.join("、") || "请选择合同标签"; }));
       modal.addEventListener("click", event => { if (!event.target.closest(".manual-contract-tags")) modal.querySelector(".manual-contract-tags")?.removeAttribute("open"); });
       modal.addEventListener("click", e => { if (e.target === modal || e.target.closest("[data-manual-close]")) modal.remove(); });
-      modal.querySelector("form").addEventListener("submit", e => {
+      modal.querySelector("form").addEventListener("submit", async e => {
         e.preventDefault();
         const form = e.currentTarget; const values = Object.fromEntries(new FormData(form));
         values.contractCategory = categorySelect.value;
@@ -10195,9 +10214,24 @@ applyLeadTableSort();
         if (contractRecords.some(item => item !== contract && item.contractNo.toLowerCase() === values.contractNo.toLowerCase())) { alert("合同编号已存在，请检查后重新填写。"); return; }
         if (!values.validFrom || !values.endsAt) { alert("请选择完整的合同时效起止日期。"); return; }
         if (values.validFrom && values.endsAt < values.validFrom) { alert("合同时效结束日期不能早于开始日期。"); return; }
-        if (contract) Object.assign(contract, values);
-        else contractRecords.push(makeManualContract(values));
-        saveManualContracts(); modal.remove(); renderContractView();
+        const file = pdfInput.files[0];
+        if (file) {
+          const signature = await file.slice(0, 5).text();
+          if (!file.name.toLowerCase().endsWith(".pdf") || signature !== "%PDF-") { alert("请选择有效的 PDF 文件。"); return; }
+        }
+        const record = contract || makeManualContract(values);
+        const saveButton = form.querySelector('[type="submit"]');
+        saveButton.disabled = true;
+        try {
+          if (file) {
+            await manualContractPdfStore("readwrite", store => store.put({ id: record.id, name: file.name, file }));
+            values.originalPdfName = file.name;
+          }
+          if (contract) Object.assign(contract, values);
+          else { Object.assign(record, values); contractRecords.push(record); }
+          saveManualContracts(); modal.remove(); renderContractView();
+        } catch (_) { alert("原始合同保存失败，请检查浏览器存储空间后重试。"); }
+        finally { saveButton.disabled = false; }
       });
     }
     function parseContractCsv(text) {
@@ -10243,7 +10277,7 @@ applyLeadTableSort();
       const branchOptions = [...new Set(contractCouples.map((couple) => couple.sourceBranch).filter((branch) => branch && branch !== "—"))].sort();
       const doctorByCoupleId = new Map(contractCouples.map((couple) => [couple.coupleId, customerCareSummary(couple).doctor]));
       const coupleInfoById = new Map(contractCouples.map((couple) => [couple.coupleId, couple]));
-        mainEl.innerHTML = `<section class="module-grid full"><div class="panel"><div class="panel-body"><div class="lead-filter-panel contract-search-panel"><div class="lead-filter-field contract-no-filter"><label for="contractSearchNo">合同编号</label><input id="contractSearchNo" value="${query.contractNo}" placeholder="请输入合同编号"></div><div class="lead-filter-field contract-name-filter"><label for="contractSearchContractName">合同名称</label><input id="contractSearchContractName" value="${query.contractName}" placeholder="请输入合同名称"></div>${renderContractTagFilter(query.tags || [])}<div class="lead-filter-field contract-person-name-filter"><label for="contractSearchName">姓名</label><input id="contractSearchName" value="${query.name}" placeholder="女方或男方姓名"></div><div class="lead-filter-field contract-id-filter"><label for="contractSearchIdCard">身份证</label><input id="contractSearchIdCard" value="${query.idCard}" placeholder="请输入身份证号"></div><div class="lead-filter-field contract-phone-filter"><label for="contractSearchPhone">电话</label><input id="contractSearchPhone" value="${query.phone || ""}" placeholder="请输入联系电话"></div>${renderLeadFilterDropdown("contractSearchSubject", "合同主体", "全部主体", subjects, query.subject, false, "contract-subject-filter")}${renderLeadFilterDropdown("contractSearchType", "合同类型", query.subject ? "全部类型" : "请先选择合同主体", [], "", !query.subject, "contract-type-filter")}${renderLeadFilterDropdown("contractSearchPackage", "套餐类型", packagePlaceholder, packages, selectedPackage, !query.subject || !packages.length, "contract-package-filter")}${renderLeadFilterDropdown("contractSearchSourceBranch", "来源分院", "全部分院", branchOptions, query.sourceBranch, false, "contract-branch-filter")}${renderLeadFilterDropdown("contractSearchStatus", "合同状态", "全部状态", statuses, query.status, false, "contract-status")}${renderLeadFilterDropdown("contractSearchEndType", "结束类型", "全部结束类型", contractEndTypeFilterOptions, query.endType, false, "contract-end-type")}${renderLeadFilterDropdown("contractSearchCustomerStatus", "客户状态", "全部状态", customerStatuses, query.customerStatus, false, "contract-customer-status")}<div class="lead-filter-field contract-signed-range"><label for="contractSearchSignedFrom">签署日期</label><div class="date-range-input"><input id="contractSearchSignedFrom" type="date" value="${query.signedFrom}" aria-label="签署日期开始"><span>至</span><input id="contractSearchSignedTo" type="date" value="${query.signedTo}" aria-label="签署日期结束"></div></div><div class="lead-filter-actions"><button class="btn btn-primary" data-contract-search-query>查询</button><button class="btn" data-contract-search-reset>重置</button></div></div><div class="archive-column-toggles"><button type="button" class="btn" data-contract-columns aria-expanded="${!state.contractCustomerInfoCollapsed}">客户信息 ${state.contractCustomerInfoCollapsed ? "展开" : "收起"}</button></div><div style="overflow-x:auto; margin-top:12px"><table class="small-table contract-management-table${state.contractCustomerInfoCollapsed ? " is-customer-info-collapsed" : ""}"><thead><tr><th class="contract-index-col">序号</th><th class="contract-name-col">合同名称</th><th class="contract-tags-col">合同标签</th><th class="contract-no-col">合同编号</th><th class="contract-person-col">女方姓名</th><th class="contract-customer-detail">女方身份证</th><th class="contract-customer-detail">女方电话</th><th class="contract-person-col">男方姓名</th><th class="contract-customer-detail">男方身份证</th><th class="contract-customer-detail">男方电话</th><th class="contract-branch-col">来源分院</th><th class="contract-subject-col">合同主体</th><th class="contract-type-col">合同类型</th><th>套餐类型</th><th>合同金额</th><th class="contract-discount-col">优惠金额</th><th>套餐权益</th><th>已使用权益</th><th>冷冻权益</th><th>已使用冷冻权益</th><th class="contract-status-col">合同状态</th><th class="contract-customer-status-col">客户状态</th><th class="contract-validity-col">合同时效</th><th class="contract-signed-at-col">签署日期</th><th>操作</th></tr></thead><tbody>${contracts.map((contract, index) => { const cycleCount = contractCycles(contract.id).filter((cycle) => ["完结", "进行中"].includes(cycleOutcomeParts(cycle).result)).length; const identity = contract.source === "人工录入" ? { ...(coupleIdentities[contract.coupleId] || {}), ...Object.fromEntries(["womanId", "spouseId"].filter(key => contract[key]).map(key => [key, contract[key]])) } : (coupleIdentities[contract.coupleId] || {}); const couple = coupleInfoById.get(contract.coupleId) || {}; return `<tr><td class="contract-index-col">${index + 1}</td><td class="contract-name-col">${escapeHtml(contract.contractName || contract.package)}</td><td class="contract-tags-col">${contractNumberTags(contract) || "—"}</td><td class="contract-no-col"><strong>${contract.contractNo}</strong></td><td class="contract-person-col"><strong>${contract.woman}</strong></td><td class="contract-customer-detail">${identity.womanId || "—"}</td><td class="contract-customer-detail">${couple.womanPhone || "—"}</td><td class="contract-person-col"><strong>${contract.spouse}</strong></td><td class="contract-customer-detail">${identity.spouseId || "—"}</td><td class="contract-customer-detail">${couple.spousePhone || "—"}</td><td class="contract-branch-col">${couple.sourceBranch || "—"}</td><td class="contract-subject-col">${contractSubjectFor(contract)}</td><td class="contract-type-col">${contract.contractCategory || contract.type}</td><td>${contract.package}</td><td>${contract.contractAmount}</td><td class="contract-discount-col">${contract.discountAmount}</td><td>${contract.rights}</td><td>${contract.used}</td><td>${contract.freezeRights || "—"}</td><td>${contract.freezeUsed || "—"}</td><td class="contract-status-col">${contractStatusBadge(contract.status)}</td><td class="contract-customer-status-col">${contractCustomerStatusBadge(contract.id)}</td><td class="contract-validity-col">${contractValidityText(contract)}</td><td class="contract-signed-at-col">${contract.signedAt}</td><td><button class="btn btn-primary" data-contract-detail="${contract.id}">查看详情</button><button class="btn" data-contract-freeze="${contract.id}">冷冻权益</button></td></tr>`; }).join("") || '<tr><td colspan="25" class="muted">未找到符合条件的合同</td></tr>'}</tbody></table></div></div></div></section>`;
+        mainEl.innerHTML = `<section class="module-grid full"><div class="panel"><div class="panel-body"><div class="lead-filter-panel contract-search-panel"><div class="lead-filter-field contract-no-filter"><label for="contractSearchNo">合同编号</label><input id="contractSearchNo" value="${query.contractNo}" placeholder="请输入合同编号"></div><div class="lead-filter-field contract-name-filter"><label for="contractSearchContractName">合同名称</label><input id="contractSearchContractName" value="${query.contractName}" placeholder="请输入合同名称"></div>${renderLeadFilterDropdown("contractSearchSource", "合同来源", "全部来源", ["人工录入", "法大大"], query.source || "", false, "contract-source-filter")}${renderContractTagFilter(query.tags || [])}<div class="lead-filter-field contract-person-name-filter"><label for="contractSearchName">姓名</label><input id="contractSearchName" value="${query.name}" placeholder="女方或男方姓名"></div><div class="lead-filter-field contract-id-filter"><label for="contractSearchIdCard">身份证</label><input id="contractSearchIdCard" value="${query.idCard}" placeholder="请输入身份证号"></div><div class="lead-filter-field contract-phone-filter"><label for="contractSearchPhone">电话</label><input id="contractSearchPhone" value="${query.phone || ""}" placeholder="请输入联系电话"></div>${renderLeadFilterDropdown("contractSearchSubject", "合同主体", "全部主体", subjects, query.subject, false, "contract-subject-filter")}${renderLeadFilterDropdown("contractSearchType", "合同类型", query.subject ? "全部类型" : "请先选择合同主体", [], "", !query.subject, "contract-type-filter")}${renderLeadFilterDropdown("contractSearchPackage", "套餐类型", packagePlaceholder, packages, selectedPackage, !query.subject || !packages.length, "contract-package-filter")}${renderLeadFilterDropdown("contractSearchSourceBranch", "来源分院", "全部分院", branchOptions, query.sourceBranch, false, "contract-branch-filter")}${renderLeadFilterDropdown("contractSearchStatus", "合同状态", "全部状态", statuses, query.status, false, "contract-status")}${renderLeadFilterDropdown("contractSearchEndType", "结束类型", "全部结束类型", contractEndTypeFilterOptions, query.endType, false, "contract-end-type")}${renderLeadFilterDropdown("contractSearchCustomerStatus", "客户状态", "全部状态", customerStatuses, query.customerStatus, false, "contract-customer-status")}<div class="lead-filter-field contract-signed-range"><label for="contractSearchSignedFrom">签署日期</label><div class="date-range-input"><input id="contractSearchSignedFrom" type="date" value="${query.signedFrom}" aria-label="签署日期开始"><span>至</span><input id="contractSearchSignedTo" type="date" value="${query.signedTo}" aria-label="签署日期结束"></div></div><div class="lead-filter-actions"><button class="btn btn-primary" data-contract-search-query>查询</button><button class="btn" data-contract-search-reset>重置</button></div></div><div class="archive-column-toggles"><button type="button" class="btn" data-contract-columns aria-expanded="${!state.contractCustomerInfoCollapsed}">客户信息 ${state.contractCustomerInfoCollapsed ? "展开" : "收起"}</button></div><div style="overflow-x:auto; margin-top:12px"><table class="small-table contract-management-table${state.contractCustomerInfoCollapsed ? " is-customer-info-collapsed" : ""}"><thead><tr><th class="contract-index-col">序号</th><th class="contract-name-col">合同名称</th><th class="contract-tags-col">合同标签</th><th class="contract-no-col">合同编号</th><th class="contract-person-col">女方姓名</th><th class="contract-customer-detail">女方身份证</th><th class="contract-customer-detail">女方电话</th><th class="contract-person-col">男方姓名</th><th class="contract-customer-detail">男方身份证</th><th class="contract-customer-detail">男方电话</th><th class="contract-branch-col">来源分院</th><th class="contract-subject-col">合同主体</th><th class="contract-type-col">合同类型</th><th>套餐类型</th><th>合同金额</th><th class="contract-discount-col">优惠金额</th><th>套餐权益</th><th>已使用权益</th><th>冷冻权益</th><th>已使用冷冻权益</th><th class="contract-status-col">合同状态</th><th class="contract-customer-status-col">客户状态</th><th class="contract-validity-col">合同时效</th><th class="contract-signed-at-col">签署日期</th><th>操作</th></tr></thead><tbody>${contracts.map((contract, index) => { const cycleCount = contractCycles(contract.id).filter((cycle) => ["完结", "进行中"].includes(cycleOutcomeParts(cycle).result)).length; const identity = contract.source === "人工录入" ? { ...(coupleIdentities[contract.coupleId] || {}), ...Object.fromEntries(["womanId", "spouseId"].filter(key => contract[key]).map(key => [key, contract[key]])) } : (coupleIdentities[contract.coupleId] || {}); const couple = coupleInfoById.get(contract.coupleId) || {}; return `<tr><td class="contract-index-col">${index + 1}</td><td class="contract-name-col">${escapeHtml(contract.contractName || contract.package)}</td><td class="contract-tags-col">${contractNumberTags(contract) || "—"}</td><td class="contract-no-col"><strong>${contract.contractNo}</strong></td><td class="contract-person-col"><strong>${contract.woman}</strong></td><td class="contract-customer-detail">${identity.womanId || "—"}</td><td class="contract-customer-detail">${couple.womanPhone || "—"}</td><td class="contract-person-col"><strong>${contract.spouse}</strong></td><td class="contract-customer-detail">${identity.spouseId || "—"}</td><td class="contract-customer-detail">${couple.spousePhone || "—"}</td><td class="contract-branch-col">${couple.sourceBranch || "—"}</td><td class="contract-subject-col">${contractSubjectFor(contract)}</td><td class="contract-type-col">${contract.contractCategory || contract.type}</td><td>${contract.package}</td><td>${contract.contractAmount}</td><td class="contract-discount-col">${contract.discountAmount}</td><td>${contract.rights}</td><td>${contract.used}</td><td>${contract.freezeRights || "—"}</td><td>${contract.freezeUsed || "—"}</td><td class="contract-status-col">${contractStatusBadge(contract.status)}</td><td class="contract-customer-status-col">${contractCustomerStatusBadge(contract.id)}</td><td class="contract-validity-col">${contractValidityText(contract)}</td><td class="contract-signed-at-col">${contract.signedAt}</td><td><button class="btn btn-primary" data-contract-detail="${contract.id}">查看详情</button><button class="btn" data-contract-freeze="${contract.id}">冷冻权益</button></td></tr>`; }).join("") || '<tr><td colspan="25" class="muted">未找到符合条件的合同</td></tr>'}</tbody></table></div></div></div></section>`;
       const contractToolbar = mainEl.querySelector(".archive-column-toggles");
       contractToolbar.insertAdjacentHTML("afterbegin", `<button type="button" class="btn btn-primary" data-manual-contract-add>人工新增合同</button>`);
       contractToolbar.querySelector("[data-manual-contract-add]").addEventListener("click", () => openManualContractEditor());
@@ -10358,21 +10392,6 @@ applyLeadTableSort();
           const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn"; edit.textContent = "编辑合同"; edit.addEventListener("click", () => openManualContractEditor(contract));
           const remove = document.createElement("button"); remove.type = "button"; remove.className = "btn"; remove.textContent = "删除合同"; remove.addEventListener("click", () => { if (contract.source !== "人工录入" || !confirm(`确定删除合同 ${contract.contractNo} 吗？`)) return; if (contract.id === "CT-002") { try { localStorage.setItem(manualContractDeletedSeedKey, JSON.stringify([contract.id])); } catch (_) {} } contractRecords.splice(contractRecords.indexOf(contract), 1); saveManualContracts(); renderContractView(); });
           actions.append(edit, remove);
-        }
-        if (contract?.source === "人工录入") {
-        const more = document.createElement("button"); more.type = "button"; more.className = "btn"; more.textContent = "更多"; more.setAttribute("aria-haspopup", "menu"); more.setAttribute("aria-expanded", "false");
-        const menu = document.createElement("div"); menu.className = "contract-more-menu"; menu.hidden = true; menu.setAttribute("role", "menu");
-        menu._toggle = more; menu._owner = actions;
-        const cycleButton = actions.querySelector("[data-contract-cycles]"); if (cycleButton) menu.append(cycleButton);
-        actions.querySelectorAll("button").forEach(item => { if (item.textContent === "编辑合同" || item.textContent === "删除合同") menu.append(item); });
-        actions.append(more, menu);
-        more.addEventListener("click", event => {
-          event.stopPropagation(); const willOpen = menu.hidden;
-          closeContractMoreMenus();
-          if (willOpen) { const rect = more.getBoundingClientRect(); document.body.append(menu); menu.hidden = false; const height = menu.offsetHeight; menu.style.left = `${Math.max(8, Math.min(rect.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8))}px`; menu.style.top = `${rect.bottom + height + 6 <= innerHeight ? rect.bottom + 4 : Math.max(8, rect.top - height - 4)}px`; }
-          more.setAttribute("aria-expanded", String(willOpen));
-        });
-        menu.addEventListener("click", () => { setTimeout(closeContractMoreMenus, 0); });
         }
         actionCell.append(actions);
       });
@@ -10626,7 +10645,7 @@ applyLeadTableSort();
         const visibleHeight = height - 38;
         return `<div class="contract-original-page-frame" id="contractOriginalPage${pageNo}" data-contract-original-page-frame="${pageNo}" style="aspect-ratio:${width} / ${visibleHeight}"><img src="${contractOriginalPageSources[pageNo - 1]}" alt="原始合同第 ${pageNo} 页，共 8 页"></div>`;
       }).join("");
-      const originalContent = `<div class="contract-original-contract-view" id="contractOriginalPages">${originalPages}<div class="contract-original-pagination"><button class="btn" data-contract-original-page="${page - 1}" ${page === 1 ? "disabled" : ""}>上一页</button><span>${page} / 8</span><button class="btn" data-contract-original-page="${page + 1}" ${page === 8 ? "disabled" : ""}>下一页</button></div></div>`;
+      const originalContent = contract.source === "人工录入" ? `<div style="padding:20px">${contract.originalPdfName ? `原始合同：${escapeHtml(contract.originalPdfName)}　<button type="button" class="btn" data-view-original-pdf>查看 PDF</button>` : "暂无原始合同"}</div>` : `<div class="contract-original-contract-view" id="contractOriginalPages">${originalPages}<div class="contract-original-pagination"><button class="btn" data-contract-original-page="${page - 1}" ${page === 1 ? "disabled" : ""}>上一页</button><span>${page} / 8</span><button class="btn" data-contract-original-page="${page + 1}" ${page === 8 ? "disabled" : ""}>下一页</button></div></div>`;
       const amendmentContent = `<div class="contract-original-contract-view contract-amendment-view" id="contractAmendmentPages"><div class="contract-original-page-frame contract-amendment-page-frame" id="contractAmendmentPage1" style="aspect-ratio:1418 / 1634"><img src="${contractAmendmentPageSource}" alt="变更协议示例第 1 页，共 1 页"></div><div class="contract-original-pagination"><button class="btn" disabled>上一页</button><span>1 / 1</span><button class="btn" disabled>下一页</button></div></div>`;
       const terminationPage = Math.min(2, Math.max(1, state.contractTerminationPage));
       const terminationPages = contractTerminationPageSources.map((src, index) => {
@@ -10648,6 +10667,7 @@ applyLeadTableSort();
           </div>
         </div>
       `;
+      $("#contractDetailBody").querySelector("[data-view-original-pdf]")?.addEventListener("click", () => viewManualContractPdf(contract));
       const originalPagesContainer = $("#contractOriginalPages");
       const terminationPagesContainer = $("#contractTerminationPages");
       if (originalPagesContainer) {
@@ -13116,7 +13136,7 @@ applyLeadTableSort();
       }
 
       if (event.target.closest("[data-contract-search-reset]")) {
-        state.contractSearch = { contractNo: "", tags: [], contractName: "", name: "", idCard: "", phone: "", subject: "", type: [], package: "", sourceBranch: "", status: "", endType: "", signedFrom: "", signedTo: "", customerStatus: "" };
+        state.contractSearch = { contractNo: "", tags: [], contractName: "", source: "", name: "", idCard: "", phone: "", subject: "", type: [], package: "", sourceBranch: "", status: "", endType: "", signedFrom: "", signedTo: "", customerStatus: "" };
         renderContractView();
         return;
       }
@@ -13308,7 +13328,7 @@ applyLeadTableSort();
       const customerArchiveContract = event.target.closest("[data-customer-archive-contract]");
       if (customerArchiveContract) {
         state.contractArchiveId = customerArchiveContract.dataset.customerArchiveContract;
-        state.contractSearch = { contractNo: "", tags: [], contractName: "", name: "", idCard: "", phone: "", subject: "", type: [], package: "", sourceBranch: "", status: "", endType: "", signedFrom: "", signedTo: "", customerStatus: "" };
+        state.contractSearch = { contractNo: "", tags: [], contractName: "", source: "", name: "", idCard: "", phone: "", subject: "", type: [], package: "", sourceBranch: "", status: "", endType: "", signedFrom: "", signedTo: "", customerStatus: "" };
         state.activeView = "contract";
         updateNavState();
         renderContractView();

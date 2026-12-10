@@ -51,7 +51,7 @@
 <ul><li>所有线索展示最新的分级</li><li>终止跟进、已签约线索保留最后一次意向分级</li><li>更换分院导致线索处于待分配状态时保留之前的意向分级</li><li>还没回访过时显示未定级</li></ul>
 <h3>4.4 创建时间</h3>
 <ul><li>按创建时间逆序排序</li></ul>
-<h2>5. 状态与操作</h2>
+<h2>5. 状态与操作、提醒</h2>
 <h3>5.1 状态说明</h3>
 <table><thead><tr><th>状态</th><th>说明</th></tr></thead><tbody><tr><td>待分配</td><td>等待分配；没有顾问即处于该状态</td></tr><tr><td>未触达</td><td>分配了顾问，但是顾问还没有进行过回访，操作功能按钮与进行中一致</td></tr><tr><td>进行中</td><td>顾问进行过回访，可更换顾问、终止跟进或发起合同签约</td></tr><tr><td>终止跟进</td><td>停止回访，可激活恢复跟进</td></tr><tr><td>已签约</td><td>法大大合同签署回写代表线索转化成功，停止自动回访</td></tr></tbody></table>
 <h3>5.2 所有状态都有的操作</h3>
@@ -71,84 +71,19 @@
 <h3>5.4 待分配特有</h3>
 <ul><li>分配顾问：仅可选择该分院关联的顾问进行分配</li><li>同一分院的任一在岗线索管理员均可处理本分院待分配线索</li><li>多人同时分配时，以先提交成功者为准</li><li>顾问列表停用帐号不可参与分配</li></ul>
 <h3>5.5 跟进中特有</h3>
-<ul><li>合同签约：选择法大大合同id，签约归属最终负责的分院和顾问</li><li>跟进中线索可发起合同签约，录入法大大合同 ID 查询对应的套餐名称，并关联合同；关联成功后状态更新为已签约并停止自动回访</li><li>合同签约成功后停止生成新的自动回访任务；未完成任务关闭并记为已完结，停止后续提醒，不计入已完成回访次数。</li><li>如签约合同对应的客户身份证在客户管理已存在，提示已存在客户，签约不成功！</li><li>签约操作、合同信息、操作人和操作时间写入线索时间轴及回访记录；既有回访记录保留，不删除、不覆盖。</li><li>更换顾问：更换跟进顾问，更换后，未完成回访任务、逾期责任和后续提醒同步转交给新顾问，并在回访管理中保留变更记录。</li></ul>
+<ul><li>合同签约：选择法大大合同id，签约归属最终负责的分院和顾问</li><li>跟进中线索可发起合同签约，录入法大大合同 ID 查询对应的套餐名称，并关联合同；关联成功后状态更新为已签约并停止自动回访</li><li>合同签约成功后停止生成新的自动回访任务；未完成任务关闭并记为已完结，停止后续提醒，不计入已完成回访次数。</li><li>如签约合同对应的客户已有关联线索，不予签约并提示：“该患者已有其他线索转化！”</li><li>签约操作、合同信息、操作人和操作时间写入线索时间轴及回访记录；既有回访记录保留，不删除、不覆盖。</li><li>更换顾问：更换跟进顾问，更换后，未完成回访任务、逾期责任和后续提醒同步转交给新顾问，并在回访管理中保留变更记录。</li></ul>
 <h3>5.6 终止跟进特有</h3>
 <ul><li>激活线索须填写字典配置的激活原因及备注。</li><li>激活后根据线索所属分院的可接收顾问数量决定状态：1 名顾问时自动分配并进入跟进中；多名或无顾问时进入待分配。</li><li>激活操作、原因、备注、操作人和操作时间写入线索时间轴及回访记录；终止期间的历史记录保留。</li></ul>
 <h3>5.7 已签约特有</h3>
 <ul><li>客户档案：跳转客户管理页面</li><li>签约依据：查看法大大内容</li><li>合同签署时间为法大大合同签署已完成状态的时间</li><li>试管医院从合同内容中取</li><li>最终负责顾问获取签约时的顾问</li><li>跟进客服为该合同所属客户的试管客服，暂时没有显示-</li></ul>
 <h3>5.8 回访记录与任务收尾</h3>
 <ul><li>回访记录展示该线索完整历史，包括已联系、未联系、改期、顾问变更、终止跟进、激活线索和合同签约等操作；已完结或已暂停的线索仍可查看。</li><li>按操作时间倒序展示，最新操作在顶部；合同签约、终止跟进等状态变更记录与较早的回访记录按时间连续排列。</li><li>终止跟进或合同签约时关闭未完成任务并停止提醒，但不删除历史任务及记录；关闭的未完成任务不计入已完成回访次数。</li></ul>
+<ul><li>列表支持“表头设置”：除序号外，可勾选显示列并通过拖拽调整顺序，点击确定后应用；序号固定在首列。</li></ul>
 <h2>6. 查询条件</h2>
 <ul><li>根据手机号、姓名、顾问、线索管理员、意向分级、分院、数据来源查询</li></ul>
 <h2>7. 关键约束</h2>
 <ul><li>提供分院必填。</li><li>1 名可接收顾问自动分配；多名顾问人工分配；0 名顾问不自动分配。</li><li>签约以法大大合同签署为唯一依据；签约归属最终负责的分院和顾问</li><li>状态与回访管理页面一致</li></ul>
 <h2>8. 用例数据说明</h2>
 <ul><li>按状态正序排序说明</li><li>第一条：数据刚入库，所属分院有2个及以上顾问的情况</li><li>第二条：数据分好顾问，顾问进行过回访，但是中途修改患者所属分院，且修改后的分院有2个及以上顾问的情况；或者点击激活线索后</li><li>第三条：数据刚入库，所属分院只有1个顾问的情况，或者刚入库的待分配数据分了顾问的情况</li><li>第四条：顾问进行过回访；或者点击激活线索后</li><li>第5条：点击合同签约</li><li>第6条：点击了终止跟进</li></ul>
-</main>
-<script>
-  (() => {
-    const target = document.querySelector("#ruleDocContent");
-    const escapeHtml = (value) => String(value)
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;");
-    const inline = (value) => escapeHtml(value)
-      .replace(/`([^`]+)`/g, "<code>$1</code>")
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    const renderMarkdown = (markdown) => {
-      const lines = markdown.replaceAll("\r\n", "\n").split("\n");
-      const html = [];
-      let index = 0;
-      while (index < lines.length) {
-        const line = lines[index];
-        if (!line.trim()) { index += 1; continue; }
-        const heading = line.match(/^\s{0,3}(#{1,6})\s+(.+)$/);
-        if (heading) {
-          const level = heading[1].length;
-          html.push(`<h${level}>${inline(heading[2])}</h${level}>`);
-          index += 1;
-          continue;
-        }
-        if (/^\|/.test(line) && /^\|?\s*:?-{3,}/.test(lines[index + 1] || "")) {
-          const rows = [];
-          while (index < lines.length && /^\|/.test(lines[index])) {
-            rows.push(lines[index].split("|").slice(1, -1).map((cell) => cell.trim()));
-            index += 1;
-          }
-          const [headers, , ...body] = rows;
-          html.push(`<table><thead><tr>${headers.map((cell) => `<th>${inline(cell)}</th>`).join("")}</tr></thead><tbody>${body.map((row) => `<tr>${row.map((cell) => `<td>${inline(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
-          continue;
-        }
-        if (/^\s*-\s+/.test(line)) {
-          const items = [];
-          while (index < lines.length && /^\s*-\s+/.test(lines[index])) {
-            items.push(lines[index].replace(/^\s*-\s+/, ""));
-            index += 1;
-          }
-          html.push(`<ul>${items.map((item) => `<li>${inline(item)}</li>`).join("")}</ul>`);
-          continue;
-        }
-        const paragraph = [line.trim()];
-        index += 1;
-        while (index < lines.length && lines[index].trim() && !/^\s{0,3}(#{1,6})\s+|^\||^\s*-\s+/.test(lines[index])) {
-          paragraph.push(lines[index].trim());
-          index += 1;
-        }
-        html.push(`<p>${inline(paragraph.join(" "))}</p>`);
-      }
-      return html.join("");
-    };
-    const loadLatestRule = () => {
-      const markdownUrl = new URL("线索管理.md", window.location.href);
-      markdownUrl.searchParams.set("_", Date.now());
-      return fetch(markdownUrl, { cache: "no-store" })
-      .then((response) => response.ok ? response.text() : Promise.reject(new Error("无法读取规则文档")))
-      .then((markdown) => { target.innerHTML = renderMarkdown(markdown); })
-      .catch(() => { /* 本地 file:// 场景保留内置兜底内容 */ });
-    };
-    loadLatestRule();
-  })();
-</script>
-</body>
+</main></body>
 </html>
